@@ -8,6 +8,7 @@ Download the latest version from **[Releases](../../releases/latest)**:
 |---|---|
 | Mac with Apple chip (M1–M4) | `Informicus-<version>-arm64.pkg` |
 | Mac with Intel chip | `Informicus-<version>-x64.pkg` |
+| Windows (no installer) | `Informicus-<version>-win.zip` — extract to a permanent folder, run `Informicus.exe` |
 | Windows (installer) | `Informicus-Setup-<version>.exe` |
 
 There is no "portable" Windows version any more: it unpacked itself into the temporary folder at every start and ran from there, which security software rightly treats as suspicious.
