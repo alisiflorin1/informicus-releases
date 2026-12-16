@@ -144,9 +144,18 @@ def main():
         fail(f'Release {tag} lacks: {", ".join(missing)}. Informicus {version} was NOT announced: '
              'the update button would download a file that does not exist. Add the files, then run this workflow by hand.')
 
-    gist = call('GET', f'{API}/gists/{gist_id}', gist_token or gh_token)
+    # the workflow's own token may not read gists at all (403), so a dry run without the secret
+    # reads the public copy instead (it can lag a few minutes behind)
     try:
-        current = str(json.loads(gist['files'][GIST_FILE]['content']).get('version', ''))
+        if gist_token:
+            now = json.loads(call('GET', f'{API}/gists/{gist_id}', gist_token)['files'][GIST_FILE]['content'])
+        else:
+            owner = repo.split('/')[0]
+            now = call('GET', f'https://gist.githubusercontent.com/{owner}/{gist_id}/raw/{GIST_FILE}')
+        current = str(now.get('version', ''))
+    except urllib.error.HTTPError as e:
+        fail(f'Could not read the gist (HTTP {e.code}). The GIST_TOKEN secret is probably expired or lacks '
+             f'the "Gists: read and write" permission. Informicus {version} was NOT announced.')
     except (KeyError, ValueError):
         current = ''
     if re.fullmatch(r'\d+\.\d+\.\d+', current) and vtuple(version) <= vtuple(current):
