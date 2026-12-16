@@ -1,0 +1,42 @@
+# When a desktop release (vX.Y.Z) is published here, write its version into informicus-latest.json
+# (a gist). That file is what installed Informicus browsers read to offer an update; before this
+# workflow it was edited by hand, and a forgotten edit meant nobody was offered the new version.
+#
+# Needs the repository secret GIST_TOKEN: a fine-grained personal access token with the account
+# permission "Gists: read and write" and nothing else (the workflow's own token cannot write gists).
+#
+# Ignored: Android releases (android-v…), drafts, pre-releases, and any version that is not newer
+# than the one already announced. A release without all its installers is not announced (the run fails).
+# By hand: Actions → "Announce release" → Run workflow, with the tag.
+name: Announce release
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag to announce, e.g. v0.5.1'
+        required: true
+      dry_run:
+        description: 'Only show what would be written'
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency: announce-release
+jobs:
+  announce:
+    if: github.event_name == 'workflow_dispatch' || startsWith(github.event.release.tag_name, 'v')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Update informicus-latest.json
+        run: python3 .github/scripts/announce_release.py
+        env:
+          TAG: ${{ inputs.tag || github.event.release.tag_name }}
+          REPO: ${{ github.repository }}
+          GIST_ID: 0ddced83aff5e04d87542289715d94bf
+          GH_TOKEN: ${{ github.token }}
+          GIST_TOKEN: ${{ secrets.GIST_TOKEN }}
+          DRY_RUN: ${{ inputs.dry_run && '1' || '0' }}
